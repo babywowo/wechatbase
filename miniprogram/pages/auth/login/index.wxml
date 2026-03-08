@@ -1,0 +1,14 @@
+<view class="page">
+  <view class="card">
+    <view class="title">欢迎使用 AI八段锦</view>
+    <view class="desc">登录后可保存你的个人资料与设置。</view>
+    <view style="margin-top: 24rpx;" bindtap="toggleAgree">
+      <checkbox checked="{{agreed}}" />
+      <text>我已阅读并同意</text>
+      <text style="color:#2563eb;" data-type="user" bindtap="goAgreement">《用户协议》</text>
+      <text>和</text>
+      <text style="color:#2563eb;" data-type="privacy" bindtap="goAgreement">《隐私政策》</text>
+    </view>
+    <button class="button-primary" loading="{{loading}}" bindtap="login">微信一键登录</button>
+  </view>
+</view>

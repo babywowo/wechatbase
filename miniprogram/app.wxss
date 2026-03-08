@@ -1,0 +1,46 @@
+page {
+  background: #f5f7fa;
+  color: #1f2937;
+  font-size: 28rpx;
+}
+
+.page {
+  padding: 32rpx;
+}
+
+.card {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.05);
+}
+
+.title {
+  font-size: 36rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+
+.desc {
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.button-primary {
+  background: #2563eb;
+  color: #fff;
+  border-radius: 16rpx;
+  margin-top: 20rpx;
+}
+
+.list-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #e5e7eb;
+}
+
+.muted {
+  color: #6b7280;
+}

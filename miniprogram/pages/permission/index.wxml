@@ -1,0 +1,8 @@
+<view class="page">
+  <view class="card">
+    <view class="list-item"><text>摄像头权限</text><text>{{permissions.camera}}</text></view>
+    <view class="list-item"><text>麦克风权限</text><text>{{permissions.microphone}}</text></view>
+    <view class="list-item"><text>相册权限</text><text>{{permissions.album}}</text></view>
+    <button class="button-primary" data-type="camera" bindtap="report">模拟开启摄像头权限</button>
+  </view>
+</view>

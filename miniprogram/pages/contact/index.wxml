@@ -1,0 +1,8 @@
+<view class="page">
+  <view class="card" wx:if="{{contact}}">
+    <view class="list-item"><text>客服电话</text><text>{{contact.phone}}</text></view>
+    <view class="list-item"><text>联系邮箱</text><text>{{contact.email}}</text></view>
+    <view class="list-item"><text>公众号</text><text>{{contact.wechatOfficialAccount}}</text></view>
+    <view class="list-item"><text>服务时间</text><text>{{contact.serviceTime}}</text></view>
+  </view>
+</view>

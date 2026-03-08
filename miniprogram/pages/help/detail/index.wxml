@@ -1,0 +1,6 @@
+<view class="page">
+  <view class="card" wx:if="{{item}}">
+    <view class="title">{{item.question}}</view>
+    <view style="margin-top:24rpx; white-space: pre-wrap;">{{item.answer}}</view>
+  </view>
+</view>

@@ -1,0 +1,7 @@
+<view class="page">
+  <view class="card" wx:if="{{agreement}}">
+    <view class="title">{{agreement.title}}</view>
+    <view class="muted">版本：{{agreement.version}}</view>
+    <view style="margin-top:24rpx; white-space: pre-wrap;">{{agreement.content}}</view>
+  </view>
+</view>

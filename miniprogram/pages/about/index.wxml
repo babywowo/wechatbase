@@ -1,0 +1,7 @@
+<view class="page">
+  <view class="card" wx:if="{{config}}">
+    <view class="title">{{config.appName}}</view>
+    <view class="muted">版本：{{config.appVersion}}</view>
+    <view style="margin-top:24rpx;">{{config.aboutText}}</view>
+  </view>
+</view>

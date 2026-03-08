@@ -1,0 +1,26 @@
+<view class="page">
+  <view class="card">
+    <block wx:if="{{userInfo}}">
+      <view class="title">{{userInfo.nickname}}</view>
+      <view class="desc">年龄段：{{userInfo.ageRange || '未填写'}} | 目标：{{userInfo.practiceGoal || '未填写'}}</view>
+    </block>
+    <block wx:else>
+      <view class="title">立即登录</view>
+      <view class="desc">登录后可同步你的资料与设置</view>
+      <button class="button-primary" bindtap="goLogin">微信登录</button>
+    </block>
+  </view>
+
+  <view class="card" wx:if="{{userInfo}}">
+    <view class="list-item" data-url="/pages/user/profile-edit/index" bindtap="goPage"><text>编辑资料</text><text class="muted">完善个人信息</text></view>
+    <view class="list-item" data-url="/pages/settings/index" bindtap="goPage"><text>设置</text><text class="muted">偏好与系统设置</text></view>
+    <view class="list-item" data-url="/pages/permission/index" bindtap="goPage"><text>授权管理</text><text class="muted">摄像头 / 麦克风</text></view>
+    <view class="list-item" data-url="/pages/user/cancel/index" bindtap="goPage"><text>注销账号</text><text class="muted">谨慎操作</text></view>
+  </view>
+
+  <view class="card">
+    <view class="list-item" data-url="/pages/help/index" bindtap="goPage"><text>帮助中心</text><text class="muted">常见问题</text></view>
+    <view class="list-item" data-url="/pages/contact/index" bindtap="goPage"><text>联系我们</text><text class="muted">客服信息</text></view>
+    <view class="list-item" data-url="/pages/about/index" bindtap="goPage"><text>关于我们</text><text class="muted">版本与简介</text></view>
+  </view>
+</view>

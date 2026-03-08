@@ -1,0 +1,11 @@
+<view class="page">
+  <view class="card">
+    <view class="title">AI八段锦智能教学</view>
+    <view class="desc">当前为第一阶段基础功能版，已打通登录、协议、设置、帮助与联系我们等通用能力。</view>
+    <button class="button-primary" bindtap="goMine">进入我的</button>
+  </view>
+  <view class="card">
+    <view class="list-item" bindtap="goHelp"><text>帮助中心</text><text class="muted">查看 FAQ</text></view>
+    <view class="list-item" bindtap="goContact"><text>联系我们</text><text class="muted">电话 / 邮箱</text></view>
+  </view>
+</view>
