@@ -253,6 +253,100 @@ async function getContactInfo() {
   };
 }
 
+async function getActiveTrainingProgram() {
+  const program = db.trainingPrograms.find((item) => item.status === 'active') || null;
+  return program ? clone(program) : null;
+}
+
+async function getTrainingTemplateById(templateId) {
+  const template = db.trainingTemplates.find((item) => item.id === templateId && item.status === 'active') || null;
+  return template ? clone(template) : null;
+}
+
+async function createTrainingSessionRecord(payload) {
+  const timestamp = nowIso();
+  const session = {
+    id: createId('training_session'),
+    userId: payload.userId,
+    programId: payload.programId,
+    templateId: payload.templateId,
+    mode: payload.mode || 'full_set',
+    difficulty: payload.difficulty || 'beginner',
+    status: 'in_progress',
+    summary: '',
+    overallScore: 0,
+    postureScore: 0,
+    rhythmScore: 0,
+    stabilityScore: 0,
+    durationMs: 0,
+    actionReports: [],
+    feedback: [],
+    nextFocus: '',
+    startedAt: timestamp,
+    completedAt: '',
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+
+  db.trainingSessions.push(session);
+  return clone(session);
+}
+
+async function getTrainingSessionById(sessionId) {
+  const session = db.trainingSessions.find((item) => item.id === sessionId) || null;
+  return session ? clone(session) : null;
+}
+
+function buildTrainingReport(session) {
+  return {
+    sessionId: session.id,
+    programId: session.programId,
+    templateId: session.templateId,
+    mode: session.mode,
+    difficulty: session.difficulty,
+    status: session.status,
+    summary: session.summary,
+    overallScore: session.overallScore,
+    postureScore: session.postureScore,
+    rhythmScore: session.rhythmScore,
+    stabilityScore: session.stabilityScore,
+    durationMs: session.durationMs,
+    actionReports: clone(session.actionReports),
+    feedback: clone(session.feedback),
+    nextFocus: session.nextFocus,
+    startedAt: session.startedAt,
+    completedAt: session.completedAt,
+  };
+}
+
+async function completeTrainingSession(sessionId, userId, reportPayload) {
+  const session = db.trainingSessions.find((item) => item.id === sessionId && item.userId === userId);
+  if (!session) {
+    return null;
+  }
+
+  const timestamp = nowIso();
+  session.status = 'completed';
+  session.summary = reportPayload.summary || '';
+  session.overallScore = reportPayload.overallScore || 0;
+  session.postureScore = reportPayload.postureScore || 0;
+  session.rhythmScore = reportPayload.rhythmScore || 0;
+  session.stabilityScore = reportPayload.stabilityScore || 0;
+  session.durationMs = reportPayload.durationMs || 0;
+  session.actionReports = clone(reportPayload.actionReports || []);
+  session.feedback = clone(reportPayload.feedback || []);
+  session.nextFocus = reportPayload.nextFocus || '';
+  session.completedAt = timestamp;
+  session.updatedAt = timestamp;
+
+  return clone(session);
+}
+
+async function getTrainingSessionReport(sessionId, userId) {
+  const session = db.trainingSessions.find((item) => item.id === sessionId && item.userId === userId) || null;
+  return session ? buildTrainingReport(session) : null;
+}
+
 async function listFaqCategories() {
   return db.faqCategories
     .filter((item) => item.status === 'enabled')
@@ -303,18 +397,24 @@ module.exports = {
   acceptAgreements,
   cancelAccount,
   close,
+  completeTrainingSession,
   countAcceptedAgreements,
   createSession,
+  createTrainingSessionRecord,
   createUploadRecord,
   createUser,
   deactivateSessionByToken,
   deactivateSessionsByUserId,
   findActiveSessionByToken,
   findUserByOpenId,
+  getActiveTrainingProgram,
   getAppConfig,
   getContactInfo,
   getPermissionStatus,
   getSettings,
+  getTrainingSessionById,
+  getTrainingSessionReport,
+  getTrainingTemplateById,
   getUserById,
   getUserDetailById,
   listFaqCategories,

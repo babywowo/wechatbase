@@ -1,7 +1,8 @@
 <view class="page">
   <view class="card">
     <view class="title">AI八段锦智能教学</view>
-    <view class="desc">当前为第一阶段基础功能版，已打通登录、协议、设置、帮助与联系我们等通用能力。</view>
+    <view class="desc">当前已在基础功能之上新增“整套训练模式 V1”骨架，可演示训练计划、模板、会话与报告链路。</view>
+    <button class="button-primary" bindtap="goTraining">进入整套训练</button>
     <button class="button-primary" bindtap="goMine">进入我的</button>
   </view>
   <view class="card">

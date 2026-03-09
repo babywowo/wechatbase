@@ -19,6 +19,7 @@
   </view>
 
   <view class="card">
+    <view class="list-item" data-url="/pages/training/full-set/index" bindtap="goPage"><text>整套训练</text><text class="muted">训练骨架演示</text></view>
     <view class="list-item" data-url="/pages/help/index" bindtap="goPage"><text>帮助中心</text><text class="muted">常见问题</text></view>
     <view class="list-item" data-url="/pages/contact/index" bindtap="goPage"><text>联系我们</text><text class="muted">客服信息</text></view>
     <view class="list-item" data-url="/pages/about/index" bindtap="goPage"><text>关于我们</text><text class="muted">版本与简介</text></view>

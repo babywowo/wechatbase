@@ -106,6 +106,63 @@ CREATE TABLE IF NOT EXISTS app_configs (
   feature_flags_json TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS training_programs (
+  id VARCHAR(64) PRIMARY KEY,
+  code VARCHAR(64) NOT NULL UNIQUE,
+  name VARCHAR(128) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  intro TEXT NOT NULL,
+  template_id VARCHAR(64) NOT NULL,
+  template_version VARCHAR(32) NOT NULL,
+  estimated_duration_sec INT NOT NULL DEFAULT 0,
+  action_count INT NOT NULL DEFAULT 0,
+  difficulty VARCHAR(32) NOT NULL DEFAULT 'beginner',
+  guidance_json TEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS training_templates (
+  id VARCHAR(64) PRIMARY KEY,
+  program_id VARCHAR(64) NOT NULL,
+  name VARCHAR(128) NOT NULL,
+  version VARCHAR(32) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  tutorial_video_url VARCHAR(512) NOT NULL DEFAULT '',
+  sampling_fps INT NOT NULL DEFAULT 15,
+  runtime_fps INT NOT NULL DEFAULT 10,
+  score_refresh_interval_ms INT NOT NULL DEFAULT 500,
+  scoring_config_json TEXT NOT NULL,
+  difficulty_profiles_json TEXT NOT NULL,
+  actions_json LONGTEXT NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  UNIQUE KEY uniq_training_program_version (program_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS training_sessions (
+  id VARCHAR(64) PRIMARY KEY,
+  user_id VARCHAR(64) NOT NULL,
+  program_id VARCHAR(64) NOT NULL,
+  template_id VARCHAR(64) NOT NULL,
+  mode VARCHAR(32) NOT NULL,
+  difficulty VARCHAR(32) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  summary TEXT NOT NULL,
+  overall_score INT NOT NULL DEFAULT 0,
+  posture_score INT NOT NULL DEFAULT 0,
+  rhythm_score INT NOT NULL DEFAULT 0,
+  stability_score INT NOT NULL DEFAULT 0,
+  duration_ms INT NOT NULL DEFAULT 0,
+  action_reports_json LONGTEXT NOT NULL,
+  feedback_json TEXT NOT NULL,
+  next_focus VARCHAR(255) NOT NULL DEFAULT '',
+  started_at DATETIME NOT NULL,
+  completed_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS upload_files (
   id VARCHAR(64) PRIMARY KEY,
   user_id VARCHAR(64) NOT NULL,
@@ -201,3 +258,89 @@ ON DUPLICATE KEY UPDATE
   privacy_version = VALUES(privacy_version),
   user_agreement_version = VALUES(user_agreement_version),
   feature_flags_json = VALUES(feature_flags_json);
+
+INSERT INTO training_programs (
+  id,
+  code,
+  name,
+  status,
+  intro,
+  template_id,
+  template_version,
+  estimated_duration_sec,
+  action_count,
+  difficulty,
+  guidance_json,
+  created_at,
+  updated_at
+)
+VALUES (
+  'training_program_full_set_v1',
+  'baduanjin_full_set_v1',
+  '八段锦整套训练',
+  'active',
+  '固定标准教程版，当前先打通模板、会话、报告链路。',
+  'training_template_full_set_v1',
+  '1.0.0',
+  720,
+  8,
+  'beginner',
+  '["手机横向固定","保持正面全身入镜","跟随标准节奏完整完成 8 式"]',
+  '2026-03-08 00:00:00',
+  '2026-03-08 00:00:00'
+)
+ON DUPLICATE KEY UPDATE
+  name = VALUES(name),
+  status = VALUES(status),
+  intro = VALUES(intro),
+  template_id = VALUES(template_id),
+  template_version = VALUES(template_version),
+  estimated_duration_sec = VALUES(estimated_duration_sec),
+  action_count = VALUES(action_count),
+  difficulty = VALUES(difficulty),
+  guidance_json = VALUES(guidance_json),
+  updated_at = VALUES(updated_at);
+
+INSERT INTO training_templates (
+  id,
+  program_id,
+  name,
+  version,
+  status,
+  tutorial_video_url,
+  sampling_fps,
+  runtime_fps,
+  score_refresh_interval_ms,
+  scoring_config_json,
+  difficulty_profiles_json,
+  actions_json,
+  created_at,
+  updated_at
+)
+VALUES (
+  'training_template_full_set_v1',
+  'training_program_full_set_v1',
+  '八段锦整套训练标准模板',
+  '1.0.0',
+  'active',
+  '',
+  15,
+  10,
+  500,
+  '{"qualityGateMin":0.6,"timingToleranceMs":1200,"feedbackStrategy":"single_tip"}',
+  '[{"level":"beginner","postureTolerance":0.72,"rhythmTolerance":0.7},{"level":"standard","postureTolerance":0.82,"rhythmTolerance":0.8}]',
+  '[{"id":"baduanjin_action_1","name":"双手托天理三焦","expectedDurationSec":90,"keyJoints":["left_wrist","right_wrist","left_shoulder","right_shoulder"],"phases":[{"id":"prepare","name":"起势"},{"id":"lift","name":"上托"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_2","name":"左右开弓似射雕","expectedDurationSec":90,"keyJoints":["left_elbow","right_elbow","left_wrist","right_wrist"],"phases":[{"id":"prepare","name":"起势"},{"id":"open","name":"开弓"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_3","name":"调理脾胃须单举","expectedDurationSec":90,"keyJoints":["left_wrist","right_wrist","left_hip","right_hip"],"phases":[{"id":"prepare","name":"起势"},{"id":"raise","name":"上举"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_4","name":"五劳七伤往后瞧","expectedDurationSec":90,"keyJoints":["nose","left_shoulder","right_shoulder","left_hip","right_hip"],"phases":[{"id":"prepare","name":"起势"},{"id":"turn","name":"转体"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_5","name":"摇头摆尾去心火","expectedDurationSec":90,"keyJoints":["nose","left_hip","right_hip","left_knee","right_knee"],"phases":[{"id":"prepare","name":"起势"},{"id":"swing","name":"摆动"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_6","name":"两手攀足固肾腰","expectedDurationSec":90,"keyJoints":["left_wrist","right_wrist","left_hip","right_hip"],"phases":[{"id":"prepare","name":"起势"},{"id":"bend","name":"俯身"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_7","name":"攒拳怒目增气力","expectedDurationSec":90,"keyJoints":["left_wrist","right_wrist","left_elbow","right_elbow"],"phases":[{"id":"prepare","name":"起势"},{"id":"punch","name":"出拳"},{"id":"recover","name":"回收"}]},{"id":"baduanjin_action_8","name":"背后七颠百病消","expectedDurationSec":90,"keyJoints":["left_ankle","right_ankle","left_knee","right_knee"],"phases":[{"id":"prepare","name":"起势"},{"id":"rise","name":"提踵"},{"id":"recover","name":"回收"}]}]',
+  '2026-03-08 00:00:00',
+  '2026-03-08 00:00:00'
+)
+ON DUPLICATE KEY UPDATE
+  name = VALUES(name),
+  status = VALUES(status),
+  tutorial_video_url = VALUES(tutorial_video_url),
+  sampling_fps = VALUES(sampling_fps),
+  runtime_fps = VALUES(runtime_fps),
+  score_refresh_interval_ms = VALUES(score_refresh_interval_ms),
+  scoring_config_json = VALUES(scoring_config_json),
+  difficulty_profiles_json = VALUES(difficulty_profiles_json),
+  actions_json = VALUES(actions_json),
+  updated_at = VALUES(updated_at);

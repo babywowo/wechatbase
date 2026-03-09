@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/home/index",
+    "pages/training/full-set/index",
     "pages/mine/index",
     "pages/auth/login/index",
     "pages/user/profile-edit/index",
@@ -25,6 +26,17 @@
       { "pagePath": "pages/home/index", "text": "首页" },
       { "pagePath": "pages/mine/index", "text": "我的" }
     ]
+  },
+  "plugins": {
+    "tfjsPlugin": {
+      "version": "0.2.0",
+      "provider": "wx6afed118d9e81df9"
+    }
+  },
+  "permission": {
+    "scope.camera": {
+      "desc": "需要使用相机进行八段锦姿态识别"
+    }
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json"

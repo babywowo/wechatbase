@@ -11,6 +11,13 @@ const { getSettings, updateSettings } = require('./controllers/setting');
 const { getAppConfig, getContactInfo } = require('./controllers/config');
 const { getFaqCategories, getFaqs } = require('./controllers/help');
 const { uploadImage } = require('./controllers/upload');
+const {
+  getActiveTrainingProgram,
+  getTrainingTemplate,
+  createTrainingSession,
+  completeTrainingSession,
+  getTrainingSessionReport,
+} = require('./controllers/training');
 const store = require('./store');
 const { fail, success } = require('./utils/response');
 
@@ -75,6 +82,27 @@ const server = http.createServer(async (req, res) => {
       return success(res, { status: 'ok' });
     }
 
+    const trainingTemplateMatch = pathname.match(/^\/api\/v1\/training\/templates\/([^/]+)$/);
+    if (req.method === 'GET' && trainingTemplateMatch) {
+      return withAuth(getTrainingTemplate)(req, res, {
+        templateId: decodeURIComponent(trainingTemplateMatch[1]),
+      });
+    }
+
+    const trainingCompleteMatch = pathname.match(/^\/api\/v1\/training\/sessions\/([^/]+)\/complete$/);
+    if (req.method === 'POST' && trainingCompleteMatch) {
+      return withAuth(completeTrainingSession)(req, res, {
+        sessionId: decodeURIComponent(trainingCompleteMatch[1]),
+      });
+    }
+
+    const trainingReportMatch = pathname.match(/^\/api\/v1\/training\/sessions\/([^/]+)\/report$/);
+    if (req.method === 'GET' && trainingReportMatch) {
+      return withAuth(getTrainingSessionReport)(req, res, {
+        sessionId: decodeURIComponent(trainingReportMatch[1]),
+      });
+    }
+
     const routes = {
       'POST /api/v1/auth/wx-login': wxLogin,
       'POST /api/v1/auth/logout': withAuth(logout),
@@ -92,6 +120,8 @@ const server = http.createServer(async (req, res) => {
       'GET /api/v1/help/faqs': getFaqs,
       'GET /api/v1/help/contact': getContactInfo,
       'POST /api/v1/upload/image': withAuth(uploadImage),
+      'GET /api/v1/training/programs/active': withAuth(getActiveTrainingProgram),
+      'POST /api/v1/training/sessions': withAuth(createTrainingSession),
     };
 
     const route = routes[`${req.method} ${pathname}`];

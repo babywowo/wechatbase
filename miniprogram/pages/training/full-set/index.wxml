@@ -1,0 +1,176 @@
+<view class="page-root">
+
+  <!-- ==================== 全屏相机层（始终渲染） ==================== -->
+  <camera
+    id="trainingCamera"
+    class="camera-layer {{(runtimeRunning || runtimePaused) ? 'camera-visible' : 'camera-hidden'}}"
+    device-position="front"
+    flash="off"
+    resolution="medium"
+    frame-size="small"
+  ></camera>
+
+  <!-- ==================== 模式A：准备页面（非训练中） ==================== -->
+  <scroll-view
+    class="setup-container"
+    scroll-y
+    wx:if="{{!(runtimeRunning || runtimePaused) && !report}}"
+  >
+    <!-- 自定义导航栏 -->
+    <view class="custom-nav">
+      <view class="nav-back" bindtap="goBack">‹</view>
+      <text class="nav-title">八段锦训练</text>
+    </view>
+
+    <!-- 未登录 -->
+    <view class="card" wx:if="{{!hasLogin}}">
+      <view class="section-title">请先登录</view>
+      <view class="desc">完成微信登录后即可开始八段锦训练。</view>
+      <button class="btn-primary" bindtap="goLogin">去登录</button>
+    </view>
+
+    <!-- 训练计划 -->
+    <block wx:if="{{hasLogin}}">
+      <view class="card" wx:if="{{loading}}">
+        <view class="desc">正在加载训练计划...</view>
+      </view>
+      <view class="card" wx:if="{{errorMessage}}">
+        <view class="error-text">{{errorMessage}}</view>
+      </view>
+      <view class="card" wx:if="{{program && template}}">
+        <view class="plan-header">
+          <text class="plan-name">{{program.name}}</text>
+          <text class="plan-badge">{{program.difficulty}}</text>
+        </view>
+        <view class="plan-meta">
+          <text>{{template.actions.length}} 个动作</text>
+          <text class="dot-sep">·</text>
+          <text>约 {{program.estimatedDurationSec}} 秒</text>
+        </view>
+        <view class="action-tags">
+          <text class="action-tag" wx:for="{{template.actions}}" wx:key="id">{{item.name}}</text>
+        </view>
+      </view>
+
+      <!-- 处理器状态（简化） -->
+      <view class="card">
+        <view class="processor-row">
+          <view class="processor-dot {{realPoseReady ? 'dot-green' : (realPoseInitializing ? 'dot-yellow' : 'dot-gray')}}"></view>
+          <text class="processor-text">{{realPoseReady ? 'BlazePose 已就绪' : (realPoseInitializing ? '正在加载 BlazePose...' : '姿态处理器未就绪')}}</text>
+        </view>
+        <view class="processor-actions">
+          <text class="link-btn" bindtap="enableRealPoseProcessor">启用真实处理器</text>
+          <text class="link-btn" bindtap="enableDemoPoseProcessor">示例处理器</text>
+          <text class="link-btn" bindtap="openCameraSetting">相机权限</text>
+        </view>
+        <view class="desc small-text" wx:if="{{realPoseStatusMessage}}">{{realPoseStatusMessage}}</view>
+      </view>
+
+      <!-- 开始训练大按钮 -->
+      <view class="start-section">
+        <button
+          class="btn-start"
+          bindtap="startTraining"
+          loading="{{submitting}}"
+          disabled="{{loading || !program || !template || submitting || runtimeRunning || runtimeSubmitting}}"
+        >开始训练</button>
+      </view>
+    </block>
+  </scroll-view>
+
+  <!-- ==================== 模式B：训练中 HUD ==================== -->
+  <view class="hud" wx:if="{{runtimeRunning || runtimePaused}}">
+
+    <!-- 顶部栏：返回 + 管线状态 -->
+    <view class="hud-top">
+      <view class="hud-top-left">
+        <view class="hud-back" bindtap="finishTraining">✕</view>
+        <view class="hud-action-info">
+          <text class="hud-action-name">{{runtimeState.currentActionName}}</text>
+          <text class="hud-phase-name">{{runtimeState.currentPhaseName}}</text>
+        </view>
+      </view>
+      <view class="hud-top-right">
+        <view class="hud-pipeline">
+          <view class="pipe-dot {{diagPipeline.cameraOk ? 'dot-green' : 'dot-gray'}}"></view>
+          <view class="pipe-dot {{diagPipeline.processorOk ? 'dot-green' : (diagPipeline.processorWarn ? 'dot-yellow' : 'dot-gray')}}"></view>
+          <view class="pipe-dot {{diagPipeline.landmarkOk ? 'dot-green' : 'dot-gray'}}"></view>
+          <view class="pipe-dot {{diagPipeline.scoringLive ? 'dot-green' : 'dot-gray'}}"></view>
+        </view>
+        <text class="hud-driver-badge {{runtimeState.scoreDriver === 'landmarks' ? 'badge-live' : 'badge-sim'}}">{{runtimeState.scoreDriver === 'landmarks' ? 'LIVE' : 'SIM'}}</text>
+      </view>
+    </view>
+
+    <!-- 右侧悬浮评分 -->
+    <view class="hud-right">
+      <view class="hud-score-card">
+        <text class="hud-score-value">{{runtimeState.overallScore}}</text>
+        <text class="hud-score-label">总分</text>
+      </view>
+      <view class="hud-score-card">
+        <text class="hud-score-value">{{runtimeState.qualityScore}}</text>
+        <text class="hud-score-label">质量</text>
+      </view>
+      <view class="hud-score-card">
+        <text class="hud-score-value">{{runtimeState.completedActionCount}}/{{runtimeState.totalActionCount}}</text>
+        <text class="hud-score-label">动作</text>
+      </view>
+      <view class="hud-score-card">
+        <text class="hud-score-value">{{runtimeState.elapsedSec}}s</text>
+        <text class="hud-score-label">时长</text>
+      </view>
+    </view>
+
+    <!-- 左侧进度条（竖向） -->
+    <view class="hud-progress-track">
+      <view class="hud-progress-bar" style="height: {{runtimeState.progressPercent}}%;"></view>
+    </view>
+
+    <!-- 底部：提示 + 控制按钮 -->
+    <view class="hud-bottom">
+      <view class="hud-tip" wx:if="{{runtimeState.currentTip}}">{{runtimeState.currentTip}}</view>
+      <view class="hud-controls">
+        <view class="hud-btn" bindtap="{{runtimePaused ? 'resumeTraining' : 'pauseTraining'}}">
+          <text class="hud-btn-icon">{{runtimePaused ? '▶' : '⏸'}}</text>
+          <text class="hud-btn-text">{{runtimePaused ? '继续' : '暂停'}}</text>
+        </view>
+        <view class="hud-btn hud-btn-danger" bindtap="finishTraining">
+          <text class="hud-btn-icon">⏹</text>
+          <text class="hud-btn-text">结束</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ==================== 模式C：训练报告 ==================== -->
+  <scroll-view class="setup-container" scroll-y wx:if="{{report && !(runtimeRunning || runtimePaused)}}">
+    <view class="custom-nav">
+      <view class="nav-back" bindtap="goBack">‹</view>
+      <text class="nav-title">训练报告</text>
+    </view>
+    <view class="card">
+      <view class="report-grid">
+        <view class="report-item"><text class="report-score">{{report.overallScore}}</text><text class="muted">总分</text></view>
+        <view class="report-item"><text class="report-score">{{report.postureScore}}</text><text class="muted">姿态</text></view>
+        <view class="report-item"><text class="report-score">{{report.rhythmScore}}</text><text class="muted">节奏</text></view>
+        <view class="report-item"><text class="report-score">{{report.stabilityScore}}</text><text class="muted">稳定性</text></view>
+      </view>
+      <view class="desc">{{report.summary}}</view>
+      <view class="section-title compact">重点建议</view>
+      <view class="guide-item" wx:for="{{report.feedback}}" wx:key="*this">• {{item}}</view>
+      <view class="section-title compact">动作得分</view>
+      <view class="score-row" wx:for="{{report.actionReports}}" wx:key="actionId">
+        <view>
+          <view>{{item.actionName}}</view>
+          <view class="muted small-text">{{item.feedback}}</view>
+        </view>
+        <text class="score-value">{{item.score}}</text>
+      </view>
+    </view>
+    <view class="start-section">
+      <button class="btn-primary" bindtap="startTraining" loading="{{submitting}}" disabled="{{submitting}}">再来一次</button>
+      <button class="btn-secondary" bindtap="goBack">返回首页</button>
+    </view>
+  </scroll-view>
+
+</view>

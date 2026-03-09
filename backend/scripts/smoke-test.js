@@ -73,6 +73,76 @@ async function main() {
     assert.equal(contact.response.status, 200);
     assert.ok(contact.data.data.phone);
 
+    const activeProgram = await requestJson('/api/v1/training/programs/active', { headers: authHeaders });
+    assert.equal(activeProgram.response.status, 200);
+    assert.equal(activeProgram.data.code, 0);
+    assert.equal(activeProgram.data.data.id, 'training_program_full_set_v1');
+
+    const templateId = activeProgram.data.data.templateId;
+    const template = await requestJson(`/api/v1/training/templates/${templateId}`, { headers: authHeaders });
+    assert.equal(template.response.status, 200);
+    assert.equal(template.data.code, 0);
+    assert.equal(template.data.data.id, templateId);
+    assert.equal(template.data.data.actions.length, 8);
+
+    const trainingSession = await requestJson('/api/v1/training/sessions', {
+      method: 'POST',
+      headers: { ...authHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        programId: activeProgram.data.data.id,
+        templateId,
+        mode: 'full_set',
+        difficulty: 'beginner',
+      }),
+    });
+    assert.equal(trainingSession.response.status, 200);
+    assert.equal(trainingSession.data.code, 0);
+    assert.ok(trainingSession.data.data.sessionId);
+
+    const completeTraining = await requestJson(
+      `/api/v1/training/sessions/${trainingSession.data.data.sessionId}/complete`,
+      {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          summary: 'smoke-test full-set training complete',
+          overallScore: 88,
+          postureScore: 90,
+          rhythmScore: 85,
+          stabilityScore: 89,
+          durationMs: 605000,
+          actionReports: [
+            {
+              actionId: 'baduanjin_action_1',
+              actionName: '双手托天理三焦',
+              score: 89,
+              feedback: '手臂上托较稳定',
+            },
+            {
+              actionId: 'baduanjin_action_6',
+              actionName: '两手攀足固肾腰',
+              score: 83,
+              feedback: '俯身末段可更舒展',
+            },
+          ],
+          feedback: ['整体节奏稳定', '注意回收动作连贯性'],
+          nextFocus: '建议加强两手攀足固肾腰',
+        }),
+      },
+    );
+    assert.equal(completeTraining.response.status, 200);
+    assert.equal(completeTraining.data.code, 0);
+    assert.equal(completeTraining.data.data.success, true);
+
+    const trainingReport = await requestJson(
+      `/api/v1/training/sessions/${trainingSession.data.data.sessionId}/report`,
+      { headers: authHeaders },
+    );
+    assert.equal(trainingReport.response.status, 200);
+    assert.equal(trainingReport.data.code, 0);
+    assert.equal(trainingReport.data.data.overallScore, 88);
+    assert.equal(trainingReport.data.data.actionReports.length, 2);
+
     const formData = new FormData();
     formData.append('bizType', 'avatar');
     formData.append(

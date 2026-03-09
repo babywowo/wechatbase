@@ -20,6 +20,102 @@ function parseJson(value, fallback = {}) {
   }
 }
 
+function mapTrainingProgram(row) {
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    status: row.status,
+    intro: row.intro || '',
+    templateId: row.templateId,
+    templateVersion: row.templateVersion,
+    estimatedDurationSec: Number(row.estimatedDurationSec || 0),
+    actionCount: Number(row.actionCount || 0),
+    difficulty: row.difficulty || 'beginner',
+    guidance: parseJson(row.guidanceJson, []),
+  };
+}
+
+function mapTrainingTemplate(row) {
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    programId: row.programId,
+    name: row.name,
+    version: row.version,
+    status: row.status,
+    tutorialVideoUrl: row.tutorialVideoUrl || '',
+    samplingFps: Number(row.samplingFps || 0),
+    runtimeFps: Number(row.runtimeFps || 0),
+    scoreRefreshIntervalMs: Number(row.scoreRefreshIntervalMs || 0),
+    scoringConfig: parseJson(row.scoringConfigJson, {}),
+    difficultyProfiles: parseJson(row.difficultyProfilesJson, []),
+    actions: parseJson(row.actionsJson, []),
+  };
+}
+
+function mapTrainingSession(row) {
+  if (!row) {
+    return null;
+  }
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    programId: row.programId,
+    templateId: row.templateId,
+    mode: row.mode,
+    difficulty: row.difficulty,
+    status: row.status,
+    summary: row.summary || '',
+    overallScore: Number(row.overallScore || 0),
+    postureScore: Number(row.postureScore || 0),
+    rhythmScore: Number(row.rhythmScore || 0),
+    stabilityScore: Number(row.stabilityScore || 0),
+    durationMs: Number(row.durationMs || 0),
+    actionReports: parseJson(row.actionReportsJson, []),
+    feedback: parseJson(row.feedbackJson, []),
+    nextFocus: row.nextFocus || '',
+    startedAt: row.startedAt,
+    completedAt: row.completedAt || '',
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function buildTrainingReport(session) {
+  if (!session) {
+    return null;
+  }
+
+  return {
+    sessionId: session.id,
+    programId: session.programId,
+    templateId: session.templateId,
+    mode: session.mode,
+    difficulty: session.difficulty,
+    status: session.status,
+    summary: session.summary,
+    overallScore: session.overallScore,
+    postureScore: session.postureScore,
+    rhythmScore: session.rhythmScore,
+    stabilityScore: session.stabilityScore,
+    durationMs: session.durationMs,
+    actionReports: session.actionReports,
+    feedback: session.feedback,
+    nextFocus: session.nextFocus,
+    startedAt: session.startedAt,
+    completedAt: session.completedAt,
+  };
+}
+
 async function getPool() {
   if (!pool) {
     pool = mysql.createPool({
@@ -349,6 +445,172 @@ async function getContactInfo() {
   };
 }
 
+async function getActiveTrainingProgram() {
+  const conn = await getPool();
+  const [rows] = await conn.query(
+    `SELECT
+      id,
+      code,
+      name,
+      status,
+      intro,
+      template_id AS templateId,
+      template_version AS templateVersion,
+      estimated_duration_sec AS estimatedDurationSec,
+      action_count AS actionCount,
+      difficulty,
+      guidance_json AS guidanceJson
+    FROM training_programs
+    WHERE status = ?
+    ORDER BY updated_at DESC
+    LIMIT 1`,
+    ['active'],
+  );
+  return mapTrainingProgram(rows[0]);
+}
+
+async function getTrainingTemplateById(templateId) {
+  const conn = await getPool();
+  const [rows] = await conn.query(
+    `SELECT
+      id,
+      program_id AS programId,
+      name,
+      version,
+      status,
+      tutorial_video_url AS tutorialVideoUrl,
+      sampling_fps AS samplingFps,
+      runtime_fps AS runtimeFps,
+      score_refresh_interval_ms AS scoreRefreshIntervalMs,
+      scoring_config_json AS scoringConfigJson,
+      difficulty_profiles_json AS difficultyProfilesJson,
+      actions_json AS actionsJson
+    FROM training_templates
+    WHERE id = ? AND status = ?
+    LIMIT 1`,
+    [templateId, 'active'],
+  );
+  return mapTrainingTemplate(rows[0]);
+}
+
+async function createTrainingSessionRecord(payload) {
+  const conn = await getPool();
+  const sessionId = createId('training_session');
+  const timestamp = nowSql();
+
+  await conn.query(
+    `INSERT INTO training_sessions (
+      id, user_id, program_id, template_id, mode, difficulty, status, summary,
+      overall_score, posture_score, rhythm_score, stability_score, duration_ms,
+      action_reports_json, feedback_json, next_focus, started_at, completed_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      sessionId,
+      payload.userId,
+      payload.programId,
+      payload.templateId,
+      payload.mode || 'full_set',
+      payload.difficulty || 'beginner',
+      'in_progress',
+      '',
+      0,
+      0,
+      0,
+      0,
+      0,
+      '[]',
+      '[]',
+      '',
+      timestamp,
+      null,
+      timestamp,
+      timestamp,
+    ],
+  );
+
+  return getTrainingSessionById(sessionId);
+}
+
+async function getTrainingSessionById(sessionId) {
+  const conn = await getPool();
+  const [rows] = await conn.query(
+    `SELECT
+      id,
+      user_id AS userId,
+      program_id AS programId,
+      template_id AS templateId,
+      mode,
+      difficulty,
+      status,
+      summary,
+      overall_score AS overallScore,
+      posture_score AS postureScore,
+      rhythm_score AS rhythmScore,
+      stability_score AS stabilityScore,
+      duration_ms AS durationMs,
+      action_reports_json AS actionReportsJson,
+      feedback_json AS feedbackJson,
+      next_focus AS nextFocus,
+      started_at AS startedAt,
+      completed_at AS completedAt,
+      created_at AS createdAt,
+      updated_at AS updatedAt
+    FROM training_sessions
+    WHERE id = ?
+    LIMIT 1`,
+    [sessionId],
+  );
+  return mapTrainingSession(rows[0]);
+}
+
+async function completeTrainingSession(sessionId, userId, reportPayload) {
+  const conn = await getPool();
+  const timestamp = nowSql();
+
+  await conn.query(
+    `UPDATE training_sessions SET
+      status = ?,
+      summary = ?,
+      overall_score = ?,
+      posture_score = ?,
+      rhythm_score = ?,
+      stability_score = ?,
+      duration_ms = ?,
+      action_reports_json = ?,
+      feedback_json = ?,
+      next_focus = ?,
+      completed_at = ?,
+      updated_at = ?
+    WHERE id = ? AND user_id = ?`,
+    [
+      'completed',
+      reportPayload.summary || '',
+      reportPayload.overallScore || 0,
+      reportPayload.postureScore || 0,
+      reportPayload.rhythmScore || 0,
+      reportPayload.stabilityScore || 0,
+      reportPayload.durationMs || 0,
+      JSON.stringify(reportPayload.actionReports || []),
+      JSON.stringify(reportPayload.feedback || []),
+      reportPayload.nextFocus || '',
+      timestamp,
+      timestamp,
+      sessionId,
+      userId,
+    ],
+  );
+
+  return getTrainingSessionById(sessionId);
+}
+
+async function getTrainingSessionReport(sessionId, userId) {
+  const session = await getTrainingSessionById(sessionId);
+  if (!session || session.userId !== userId) {
+    return null;
+  }
+  return buildTrainingReport(session);
+}
+
 async function listFaqCategories() {
   const conn = await getPool();
   const [rows] = await conn.query(
@@ -423,18 +685,24 @@ module.exports = {
   acceptAgreements,
   cancelAccount,
   close,
+  completeTrainingSession,
   countAcceptedAgreements,
   createSession,
+  createTrainingSessionRecord,
   createUploadRecord,
   createUser,
   deactivateSessionByToken,
   deactivateSessionsByUserId,
   findActiveSessionByToken,
   findUserByOpenId,
+  getActiveTrainingProgram,
   getAppConfig,
   getContactInfo,
   getPermissionStatus,
   getSettings,
+  getTrainingSessionById,
+  getTrainingSessionReport,
+  getTrainingTemplateById,
   getUserById,
   getUserDetailById,
   listFaqCategories,

@@ -1,5 +1,5 @@
-const LOCAL_HOST = '127.0.0.1';
-const LOCAL_PORT = '3100';
+const LOCAL_HOST = '192.168.3.73';
+const LOCAL_PORT = '3000';
 
 App({
   globalData: {
@@ -8,6 +8,23 @@ App({
     token: wx.getStorageSync('token') || '',
     userInfo: null,
     appConfig: null,
+    // 接入真实 MediaPipe / 姿态 SDK 时，可在此挂载处理器：
+    // mediaPipePoseProcessor.processFrame(frame)
+    // 或 poseProcessor.detectPose(frame)
+    mediaPipePoseProcessor: null,
+    poseProcessor: null,
+    poseRuntimeConfig: {
+      autoInitRealPoseProcessor: true,
+      blazePose: {
+        modelType: 'lite',
+        enableSmoothing: true,
+        useMirrorModelHost: true,
+        detectorModelUrl: '',
+        landmarkModelUrl: '',
+      },
+    },
+    tfjsPluginConfigured: false,
+    tfjsPluginBackendName: '',
   },
   onLaunch() {
     this.globalData.token = wx.getStorageSync('token') || '';
